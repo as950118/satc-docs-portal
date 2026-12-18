@@ -53,6 +53,7 @@ public class Path {
     public static final String API_SPECS_APPROVE            =   API_SPECS_ID + "/approve";
     public static final String API_SPECS_SUBMIT             =   API_SPECS_ID + "/submit";
     public static final String API_SPECS_REQUEST_CHANGES    =   API_SPECS_ID + "/request-changes";
+    public static final String API_SPECS_COMMENTS           =   API_SPECS_ID + "/comments";
     public static final String API_SPECS_TECH_AREAS         =   API_SPECS_ID + "/tech-areas";
     public static final String API_SPECS_TECH_DOCS          =   API_SPECS_ID + "/tech-docs";
     public static final String API_SPECS_START_IMPLEMENTATION   =   API_SPECS_ID + "/start-implementation";

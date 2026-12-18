@@ -74,6 +74,7 @@ export const specApiMethods = {
   approve: (id, comment) => call(specApi.post(`/${id}/approve`, comment ? { comment } : {})),
   submit: (id) => call(specApi.post(`/${id}/submit`, {})),
   requestChanges: (id, comment) => call(specApi.post(`/${id}/request-changes`, { comment })),
+  comment: (id, comment) => call(specApi.post(`/${id}/comments`, { comment })),
   setTechAreas: (prdId, areas) => call(specApi.put(`/${prdId}/tech-areas`, { areas })),
   createTechDoc: (prdId, area, title, body) => call(specApi.post(`/${prdId}/tech-docs`, { area, title, body })),
   listTechDocs: (prdId) => call(specApi.get(`/${prdId}/tech-docs`)),
@@ -121,6 +122,7 @@ export const ACTION_LABEL = {
   SUPERSEDE: '새 버전으로 대체',
   PRD_REVISED: 'PRD 새 버전 반영',
   ACKNOWLEDGE_PRD_CHANGE: 'PRD 변경 영향 확인',
+  COMMENT: '코멘트',
 }
 
 export const actionLabel = (action) => ACTION_LABEL[action] || action
@@ -159,6 +161,9 @@ export const canReview = (kind) => {
   const role = SPEC_KIND[kind]?.role
   return !!role && authUtils.hasRole(role)
 }
+
+// 코멘트는 상태를 바꾸지 않으므로 스펙 워크플로우 역할이면 누구나 남길 수 있다(조회 전용 USER 제외).
+export const canComment = () => ['PLANNER', 'BACKEND', 'FRONTEND', 'DATA', 'REVIEWER'].some((r) => authUtils.hasRole(r))
 
 // 작성과 제출은 PLANNER 또는 영역 역할, 검토(승인/변경 요청)는 영역 역할만 가능하다.
 export const canAuthorTech = (kind) => canPlan() || canReview(kind)

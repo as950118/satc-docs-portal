@@ -4,6 +4,7 @@ import static com.docsportal.docs.common.Path.API_SPECS;
 import static com.docsportal.docs.common.Path.API_SPECS_ACKNOWLEDGE_PRD_CHANGE;
 import static com.docsportal.docs.common.Path.API_SPECS_APPROVE;
 import static com.docsportal.docs.common.Path.API_SPECS_APPROVE_IMPLEMENTATION;
+import static com.docsportal.docs.common.Path.API_SPECS_COMMENTS;
 import static com.docsportal.docs.common.Path.API_SPECS_EXPORT_OPENSPEC;
 import static com.docsportal.docs.common.Path.API_SPECS_ID;
 import static com.docsportal.docs.common.Path.API_SPECS_NEW_VERSION;
@@ -173,6 +174,15 @@ public class SpecController {
             @RequestBody(required = false) SpecCommentRequest request) {
         SpecActor actor = authenticate(authorization);
         return ok(specService.requestChanges(actor, specId, commentOf(request)));
+    }
+
+    @PostMapping(API_SPECS_COMMENTS)
+    public ResponseEntity<RestResponse<SpecDetailResponse>> comment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("specId") String specId,
+            @RequestBody(required = false) SpecCommentRequest request) {
+        SpecActor actor = authenticate(authorization);
+        return ok(specService.comment(actor, specId, commentOf(request)));
     }
 
     @PostMapping(API_SPECS_START_IMPLEMENTATION)

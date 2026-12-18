@@ -147,6 +147,12 @@ public class SpecService {
         return transition(actor, id, SpecAction.REQUEST_CHANGES, comment);
     }
 
+    /** 상태를 바꾸지 않고 이력에만 코멘트를 남긴다. */
+    @Transactional
+    public SpecDetailResponse comment(SpecActor actor, String id, String comment) {
+        return transition(actor, id, SpecAction.COMMENT, comment);
+    }
+
     @Transactional
     public SpecDetailResponse startImplementation(SpecActor actor, String id, String comment) {
         return transition(actor, id, SpecAction.START_IMPLEMENTATION, comment);
