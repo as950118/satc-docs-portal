@@ -39,6 +39,9 @@ public final class SpecTransitions {
     static final Set<SpecStatus> IMPLEMENTATION_STATES =
         EnumSet.of(SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW, SpecStatus.IMPLEMENTED);
 
+    /** 구현 중 다시 열 수 있는 상태. 구현 완료(IMPLEMENTED)는 끝난 문서라 뺀다. */
+    static final List<SpecStatus> REOPENABLE_STATES = List.of(SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW);
+
     /** 기술문서가 가질 수 있는 모든 상태. 새 PRD 버전 승인(PRD_REVISED)은 이 모든 상태에 행이 있다. */
     static final List<SpecStatus> TECH_STATES = List.of(SpecStatus.DRAFT, SpecStatus.IN_REVIEW, SpecStatus.CHANGES_REQUESTED,
         SpecStatus.APPROVED, SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW, SpecStatus.IMPLEMENTED);
@@ -163,7 +166,16 @@ public final class SpecTransitions {
         Stream<Transition> comments = TECH_STATES.stream().map(from -> row(kind, from, SpecAction.COMMENT, PARTICIPANTS, from));
         Stream<Transition> acknowledge = IMPLEMENTATION_STATES.stream().map(from -> row(kind, from,
             SpecAction.ACKNOWLEDGE_PRD_CHANGE, areaRole, from));
-        return Stream.of(rows, prdRevised, comments, acknowledge).flatMap(r -> r);
+        // 구현 중 설계가 틀렸다고 드러나면 DRAFT 로 되돌려 기존 검토 흐름을 다시 탄다. 해당 영역 역할과 REVIEWER 가 두 상태 모두에서 할 수 있다
+        Stream<Transition> reopen = REOPENABLE_STATES.stream().map(from -> row(kind, from, SpecAction.REOPEN,
+            List.of(area.role(), Roles.REVIEWER), SpecStatus.DRAFT));
+        // 다시 열린 문서가 재승인되면 같은 PRD 의 승인 이후 형제 문서에 표시를 남기고, 담당자가 확인하면 지운다
+        Stream<Transition> siblingRevised = APPROVED_OR_LATER.stream().map(from -> row(kind, from,
+            SpecAction.SIBLING_REVISED, List.of(Roles.SYSTEM), from));
+        Stream<Transition> acknowledgeSibling = TECH_STATES.stream().map(from -> row(kind, from,
+            SpecAction.ACKNOWLEDGE_SIBLING_CHANGE, areaRole, from));
+        return Stream.of(rows, prdRevised, comments, acknowledge, reopen, siblingRevised, acknowledgeSibling)
+            .flatMap(r -> r);
     }
 
     private static Transition row(SpecKind kind, SpecStatus from, SpecAction action, List<String> roles, SpecStatus to,

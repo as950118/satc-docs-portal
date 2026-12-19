@@ -3,6 +3,7 @@
     <SpecToolbar :label="isNew ? `새 ${kindMeta?.label || '기술문서'}` : (kindMeta?.label || '')" :spec="spec"
       :approved="spec?.status === 'APPROVED'" :back-to="`/specs?kind=${kind || 'PRD'}`">
       <el-button v-if="editable" :type="isNew ? 'primary' : 'default'" :loading="saving" data-test="save" @click="save">저장</el-button>
+      <el-button v-if="reopenable" type="danger" plain :loading="saving" data-test="reopen" @click="reopen">다시 열기</el-button>
       <el-button v-if="canDecide" type="danger" plain :loading="saving" data-test="request-changes" @click="requestChanges">변경 요청</el-button>
       <el-button v-if="editable && !isNew" type="primary" :loading="saving" data-test="submit" @click="submit">검토 요청</el-button>
       <el-button v-if="canDecide" type="primary" :loading="saving" data-test="approve" @click="approve">승인</el-button>
@@ -32,6 +33,14 @@
         <template v-else>
           PRD가 v{{ spec.prdRevision }}에서 v{{ prd?.revision }}(으)로 바뀌어 다시 검토해야 합니다. 영역 담당자가 승인하면 표시가 사라집니다.
         </template>
+      </template>
+    </el-alert>
+
+    <el-alert v-if="spec?.siblingChanged" type="warning" :closable="false" show-icon class="notice" data-test="sibling-changed">
+      <template #title>
+        {{ siblingAreaNames }} 기술문서가 구현 중 다시 열렸다 재승인되었습니다. 이 영역 구현에 영향이 있는지 확인하세요.
+        <el-button v-if="canImplement(kind)" size="small" type="warning" :loading="saving" data-test="ack-sibling-change"
+          @click="acknowledgeSibling">영향 확인</el-button>
       </template>
     </el-alert>
 
@@ -78,12 +87,12 @@
 </template>
 
 <script setup>
-import { AREA_META, SPEC_KIND, SPEC_STATUS, actionLabel, canAuthorTech, canImplement, canReview, specApiMethods, statusClass, statusLabel } from '@/api/specs'
+import { AREA_META, SPEC_KIND, SPEC_STATUS, actionLabel, canAuthorTech, canImplement, canReopen, canReview, specApiMethods, statusClass, statusLabel } from '@/api/specs'
 import ImplementationPanel from '@/components/ImplementationPanel.vue'
 import SpecCommentBox from '@/components/SpecCommentBox.vue'
 import SpecToolbar from '@/components/SpecToolbar.vue'
 import { formatTime } from '@/utils/format'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import MarkdownIt from 'markdown-it'
 import { useSyncScroll } from '@/composables/useSyncScroll'
 import { getClientId } from '@/api/clientId'
@@ -114,6 +123,10 @@ const editable = computed(() =>
   authorRole.value && (isNew.value || ['DRAFT', 'CHANGES_REQUESTED'].includes(spec.value?.status)))
 const canDecide = computed(() => reviewer.value && spec.value?.status === 'IN_REVIEW')
 const inImpl = computed(() => ['IN_IMPLEMENTATION', 'IMPL_IN_REVIEW', 'IMPLEMENTED'].includes(spec.value?.status))
+const reopenable = computed(() =>
+  ['IN_IMPLEMENTATION', 'IMPL_IN_REVIEW'].includes(spec.value?.status) && canReopen(kind.value))
+const siblingAreaNames = computed(() =>
+  (spec.value?.siblingChangedAreas || []).map((a) => AREA_META[a]?.label || a).join(', '))
 const rendered = computed(() => md.render(body.value || ''))
 
 const panesRef = ref(null)
@@ -222,6 +235,32 @@ const acknowledge = () => run(async () => {
   apply(await specApiMethods.acknowledgePrdChange(spec.value.id))
   ElMessage.success('PRD 변경 영향 확인을 기록했습니다.')
 })
+
+const acknowledgeSibling = () => run(async () => {
+  apply(await specApiMethods.acknowledgeSiblingChange(spec.value.id))
+  ElMessage.success('다른 영역 변경 확인을 기록했습니다.')
+})
+
+// 다시 열면 DRAFT 로 돌아가 검토를 다시 거치므로 사유를 반드시 받는다. 취소하면 아무것도 바꾸지 않는다.
+const reopen = async () => {
+  let reason
+  try {
+    ({ value: reason } = await ElMessageBox.prompt(
+      '구현 중 설계가 틀렸다고 판단한 사유를 입력하세요. 문서는 초안으로 돌아가고 연결된 PR은 유지됩니다.', '기술문서 다시 열기',
+      {
+        confirmButtonText: '다시 열기',
+        cancelButtonText: '취소',
+        inputType: 'textarea',
+        inputValidator: (v) => !!(v && v.trim()) || '사유가 필요합니다.',
+      }))
+  } catch {
+    return
+  }
+  await run(async () => {
+    apply(await specApiMethods.reopen(spec.value.id, reason.trim()))
+    ElMessage.success('기술문서를 초안으로 다시 열었습니다. 수정한 뒤 검토를 요청하세요.')
+  })
+}
 
 const requestChanges = () => run(async () => {
   if (!comment.value.trim()) {

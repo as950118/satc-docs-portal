@@ -170,7 +170,11 @@ stateDiagram-v2
   APPROVED --> IN_IMPLEMENTATION: 구현 시작
   IN_IMPLEMENTATION --> IMPL_IN_REVIEW: 구현 제출 (PR 링크 필요)
   IMPL_IN_REVIEW --> IMPLEMENTED: 리뷰어 승인
+  IN_IMPLEMENTATION --> DRAFT: 다시 열기 (사유 필수)
+  IMPL_IN_REVIEW --> DRAFT: 다시 열기 (사유 필수)
 ```
+
+다시 열린 문서는 수정, 제출, 승인, 구현 시작의 기존 흐름을 다시 지나고 연결된 PR은 유지됩니다. PRD 상태는 내려가지 않습니다. 다시 열렸던 문서가 재승인되면 같은 PRD에서 승인 이후 상태인 다른 영역 문서에 `siblingChanged` 표시가 붙습니다.
 
 계정별 권한과 도구 호출 순서는 [spec-workflow.md](spec-workflow.md)를 보세요.
 

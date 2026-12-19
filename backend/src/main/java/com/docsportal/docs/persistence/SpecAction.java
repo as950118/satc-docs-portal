@@ -30,7 +30,13 @@ public enum SpecAction {
     // 표시가 없으면 서비스가 이력 없이 성공으로 처리한다
     ACKNOWLEDGE_PRD_CHANGE(false, false),
     // 상태를 바꾸지 않는 자기 전이 행이라 수렴할 목표가 없다. 같은 코멘트를 두 번 남기는 것도 정상이므로 무동작으로 삼키지 않는다
-    COMMENT(false, true);
+    COMMENT(false, true),
+    // 같은 다시 열기를 DRAFT 문서에 반복하면 새 사유가 조용히 버려지므로 무동작 성공이 아니라 409 로 받는다
+    REOPEN(false, true),
+    // 다른 영역 기술문서가 다시 열렸다 재승인됐다는 시스템 표시
+    SIBLING_REVISED(false, false),
+    // 표시가 없으면 서비스가 이력 없이 성공으로 처리한다
+    ACKNOWLEDGE_SIBLING_CHANGE(false, false);
 
     private final boolean convergent;
     private final boolean commentRequired;
