@@ -162,9 +162,12 @@ export const prdChangedLabel = (spec) => {
 }
 
 // 다시 열렸다 재승인된 다른 영역이 있으면 영역 이름을 붙여 알린다.
+export const siblingAreaNames = (spec) =>
+  (spec?.siblingChangedAreas || []).map((a) => AREA_META[a]?.label || a).join(', ')
+
 export const siblingChangedLabel = (spec) => {
   if (!spec.siblingChanged) return null
-  return `다른 영역 변경 (${(spec.siblingChangedAreas || []).join(', ')})`
+  return `다른 영역 변경 (${siblingAreaNames(spec)})`
 }
 
 export const canPlan = () => authUtils.hasRole('PLANNER')

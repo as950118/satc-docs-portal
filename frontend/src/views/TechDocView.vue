@@ -38,7 +38,7 @@
 
     <el-alert v-if="spec?.siblingChanged" type="warning" :closable="false" show-icon class="notice" data-test="sibling-changed">
       <template #title>
-        {{ siblingAreaNames }} 기술문서가 구현 중 다시 열렸다 재승인되었습니다. 이 영역 구현에 영향이 있는지 확인하세요.
+        {{ siblingAreas }} 기술문서가 구현 중 다시 열렸다 재승인되었습니다. 이 영역 구현에 영향이 있는지 확인하세요.
         <el-button v-if="canImplement(kind)" size="small" type="warning" :loading="saving" data-test="ack-sibling-change"
           @click="acknowledgeSibling">영향 확인</el-button>
       </template>
@@ -87,7 +87,7 @@
 </template>
 
 <script setup>
-import { AREA_META, SPEC_KIND, SPEC_STATUS, actionLabel, canAuthorTech, canImplement, canReopen, canReview, specApiMethods, statusClass, statusLabel } from '@/api/specs'
+import { AREA_META, SPEC_KIND, SPEC_STATUS, actionLabel, canAuthorTech, canImplement, canReopen, canReview, siblingAreaNames, specApiMethods, statusClass, statusLabel } from '@/api/specs'
 import ImplementationPanel from '@/components/ImplementationPanel.vue'
 import SpecCommentBox from '@/components/SpecCommentBox.vue'
 import SpecToolbar from '@/components/SpecToolbar.vue'
@@ -125,8 +125,7 @@ const canDecide = computed(() => reviewer.value && spec.value?.status === 'IN_RE
 const inImpl = computed(() => ['IN_IMPLEMENTATION', 'IMPL_IN_REVIEW', 'IMPLEMENTED'].includes(spec.value?.status))
 const reopenable = computed(() =>
   ['IN_IMPLEMENTATION', 'IMPL_IN_REVIEW'].includes(spec.value?.status) && canReopen(kind.value))
-const siblingAreaNames = computed(() =>
-  (spec.value?.siblingChangedAreas || []).map((a) => AREA_META[a]?.label || a).join(', '))
+const siblingAreas = computed(() => siblingAreaNames(spec.value))
 const rendered = computed(() => md.render(body.value || ''))
 
 const panesRef = ref(null)
