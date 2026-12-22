@@ -64,6 +64,8 @@ public class Path {
     public static final String API_SPECS_EXPORT_OPENSPEC       =   API_SPECS_ID + "/export/openspec";
     public static final String API_SPECS_NEW_VERSION            =   API_SPECS_ID + "/new-version";
     public static final String API_SPECS_ACKNOWLEDGE_PRD_CHANGE =   API_SPECS_ID + "/acknowledge-prd-change";
+    public static final String API_SPECS_REOPEN                 =   API_SPECS_ID + "/reopen";
+    public static final String API_SPECS_ACKNOWLEDGE_SIBLING_CHANGE =   API_SPECS_ID + "/acknowledge-sibling-change";
     public static final String API_SPECS_TEMPLATE_PRD       =   API_SPECS + "/templates/prd";
     public static final String API_SPECS_TEMPLATE_TECH      =   API_SPECS + "/templates/tech/{area}";
 

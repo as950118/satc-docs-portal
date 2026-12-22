@@ -38,6 +38,9 @@
 7. **구현 승인**: `reviewer` 계정이 `approve_implementation`. 모든 영역이 승인되면 PRD가 `IMPLEMENTED`가 됩니다.
 8. **승인된 PRD를 바꿔야 할 때**: `create_prd_version` → `update_prd` → 기획자 승인. 구현 전 기술문서는 재검토(`IN_REVIEW`)로 돌아가고, 구현 단계 문서는 `prdChanged` 표시를 받습니다. 담당자가 영향을 확인한 뒤 `acknowledge_prd_change`를 호출합니다.
 
+9. **구현 중 설계가 틀렸다고 드러났을 때**: 포털의 기술문서 화면에서 "다시 열기"를 누르고 사유를 적습니다(`POST /api/v1/specs/{id}/reopen`, `{"comment": "사유"}`). 해당 영역 계정과 `reviewer`가 `IN_IMPLEMENTATION`, `IMPL_IN_REVIEW` 문서에 할 수 있고, 문서는 `DRAFT`로 돌아갑니다. 연결된 PR은 그대로 남고, 수정 → 검토 요청 → 승인 → 구현 시작의 기존 순서를 다시 지납니다. PRD 상태는 내려가지 않습니다. 이미 `DRAFT`인 문서에 다시 열기를 반복하면 409입니다.
+10. **다른 영역 문서가 다시 열렸다 재승인됐을 때**: 같은 PRD에서 승인 이후(`APPROVED`, 구현 중, 구현 완료) 상태인 다른 영역 문서에 `siblingChanged`와 `siblingChangedAreas`(예: `["BE"]`) 표시가 붙고 이력에 `SIBLING_REVISED`가 남습니다. 문서 상태는 바뀌지 않습니다. 영역 담당 계정이 영향을 확인한 뒤 `POST /api/v1/specs/{id}/acknowledge-sibling-change`(코멘트는 선택)를 호출하면 표시가 사라집니다. 처음 하는 승인에는 표시가 붙지 않습니다.
+
 문서 id와 상태는 `list_specs`, `list_tech_docs`, `get_spec`으로 확인합니다.
 
 ## 계정 바꾸기

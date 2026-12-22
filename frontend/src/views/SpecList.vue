@@ -33,6 +33,7 @@
           {{ row.title }}
           <el-tag v-if="row.revision" size="small" effect="plain" class="revision">v{{ row.revision }}</el-tag>
           <el-tag v-if="row.prdChanged" size="small" type="danger" data-test="prd-changed">{{ prdChangedLabel(row) }}</el-tag>
+          <el-tag v-if="row.siblingChanged" size="small" type="warning" data-test="sibling-changed">{{ siblingChangedLabel(row) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="상태" width="140">
@@ -60,7 +61,7 @@
 </template>
 
 <script setup>
-import { SPECS_CHANGED, SPEC_KIND, SPEC_STATUS, canPlan, prdChangedLabel, specApiMethods, specPath, statusClass } from '@/api/specs'
+import { SPECS_CHANGED, SPEC_KIND, SPEC_STATUS, canPlan, prdChangedLabel, siblingChangedLabel, specApiMethods, specPath, statusClass } from '@/api/specs'
 import { formatTime } from '@/utils/format'
 import { buildListQuery, clampPage, parseListQuery } from '@/utils/specListQuery'
 import { Search } from '@element-plus/icons-vue'

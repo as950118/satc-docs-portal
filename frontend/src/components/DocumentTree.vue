@@ -110,6 +110,7 @@
             <div v-if="data.spec" class="file-tags">
               <el-tag size="small" :type="SPEC_STATUS[data.spec.status]?.tag" :class="statusClass(data.spec.status)">{{ statusLabel(data.spec.status) }}</el-tag>
               <el-tag v-if="prdChangedLabel(data.spec)" size="small" type="danger" effect="dark">{{ prdChangedLabel(data.spec) }}</el-tag>
+              <el-tag v-if="siblingChangedLabel(data.spec)" size="small" type="warning" effect="dark">{{ siblingChangedLabel(data.spec) }}</el-tag>
             </div>
             <span v-else class="folder-count">
               <span v-if="data.childrenCount > 0">{{ data.childrenCount }}개 문서</span>
@@ -348,7 +349,7 @@
 <script>
 import { documentApi } from '@/api'
 import { authUtils } from '@/api/auth'
-import { SPEC_STATUS, prdChangedLabel, specPath, statusClass, statusLabel } from '@/api/specs'
+import { SPEC_STATUS, prdChangedLabel, siblingChangedLabel, specPath, statusClass, statusLabel } from '@/api/specs'
 import { PRD_FOLDER, TECH_FOLDER, folderKeyOf, useSpecTree } from '@/composables/useSpecTree'
 import { Check, Delete, Document, Folder, FolderAdd, Loading, Plus, Rank, Upload, View } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -1434,6 +1435,7 @@ export default {
       statusLabel,
       statusClass,
       prdChangedLabel,
+      siblingChangedLabel,
       specsLoaded,
       specTree,
       specTreeProps,

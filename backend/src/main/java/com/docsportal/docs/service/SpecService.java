@@ -139,12 +139,24 @@ public class SpecService {
      */
     @Transactional
     public SpecDetailResponse approve(SpecActor actor, String id, String comment) {
-        return transition(actor, id, SpecAction.APPROVE, comment, SpecDocument::confirmAgainst, this::supersedePredecessor);
+        return transition(actor, id, SpecAction.APPROVE, comment, SpecDocument::confirmAgainst, doc -> {
+            supersedePredecessor(doc);
+            flagSiblingsOfReopened(doc);
+        });
     }
 
     @Transactional
     public SpecDetailResponse requestChanges(SpecActor actor, String id, String comment) {
         return transition(actor, id, SpecAction.REQUEST_CHANGES, comment);
+    }
+
+    /**
+     * 구현 중 설계가 틀렸다고 드러난 기술문서를 DRAFT 로 되돌린다. 이후는 수정, 제출, 검토 승인, 구현 시작의 기존 흐름이다.
+     * 연결된 PR 은 그대로 두고, PRD 는 집계가 오르기만 하므로 내려가지 않는다.
+     */
+    @Transactional
+    public SpecDetailResponse reopen(SpecActor actor, String id, String comment) {
+        return transition(actor, id, SpecAction.REOPEN, comment, (doc, prd) -> doc.markReopened(), doc -> { });
     }
 
     /** 상태를 바꾸지 않고 이력에만 코멘트를 남긴다. */
@@ -206,6 +218,22 @@ public class SpecService {
             return detail(doc);
         }
         doc.confirmAgainst(prd);
+        documents.saveAndFlush(doc);
+        record(doc, decision, actor, comment);
+        return detail(doc);
+    }
+
+    /** 다른 영역 문서의 재승인을 확인했다는 기록. 확인할 표시가 없으면 이력 없이 성공한다. */
+    @Transactional
+    public SpecDetailResponse acknowledgeSiblingChange(SpecActor actor, String id, String comment) {
+        SpecDocument doc = find(id);
+        SpecDocument prd = lockPrd(doc.getRootPrdId());
+        Decision decision = authorize(doc.getKind(), doc.getStatus(), SpecAction.ACKNOWLEDGE_SIBLING_CHANGE, actor,
+            factsOf(prd, doc));
+        if (doc.getSiblingChangedAreas().isEmpty()) {
+            return detail(doc);
+        }
+        doc.clearSiblingChanges();
         documents.saveAndFlush(doc);
         record(doc, decision, actor, comment);
         return detail(doc);
@@ -339,6 +367,27 @@ public class SpecService {
             String impact = revised.transition().to() == tech.getStatus() ? "영향 확인 필요" : "재검토 필요";
             applySystem(tech, revised, "PRD " + reason + ", " + impact);
         }
+    }
+
+    /**
+     * 다시 열렸던 기술문서가 재승인되면, 같은 PRD 의 다른 영역 문서 중 승인 이후 상태인 것에 이 영역을 표시하고 표의
+     * SIBLING_REVISED 행대로 시스템 이력을 남긴다. 아직 검토 전인 문서는 어차피 새 설계를 보고 검토하므로 건드리지 않는다.
+     * 처음 하는 승인은 reopened 가 아니라서 아무에게도 표시하지 않는다. 표시 뒤 reopened 를 지워 같은 재승인이 한 번만 퍼지게 한다.
+     */
+    private void flagSiblingsOfReopened(SpecDocument approved) {
+        if (!approved.isReopened()) {
+            return;
+        }
+        TechArea area = TechArea.of(approved.getKind()).orElseThrow();
+        for (SpecDocument sibling : documents.findByPrdIdOrderByCreatedAtAsc(approved.getPrdId())) {
+            if (sibling.getKind() == approved.getKind() || !SpecTransitions.APPROVED_OR_LATER.contains(sibling.getStatus())) {
+                continue;
+            }
+            sibling.flagSiblingChange(area);
+            applySystem(sibling, systemDecision(sibling, SpecAction.SIBLING_REVISED), area + " 기술문서 재승인");
+        }
+        approved.clearReopened();
+        documents.saveAndFlush(approved);
     }
 
     /**
