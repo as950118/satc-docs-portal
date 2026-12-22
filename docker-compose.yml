@@ -31,8 +31,8 @@ services:
 
   # MinIO Object Storage
   minio:
-    # Docker Hub의 minio/minio는 더 이상 pull 불가 (deprecated) → quay.io 미러 사용
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    # minio/minio(Docker Hub), quay.io/minio/minio 모두 공개 pull 이 막혔다 → MinIO 커뮤니티 빌드(pgsty/minio) 사용
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: satc-docs-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
