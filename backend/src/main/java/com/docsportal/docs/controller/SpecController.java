@@ -2,13 +2,16 @@ package com.docsportal.docs.controller;
 
 import static com.docsportal.docs.common.Path.API_SPECS;
 import static com.docsportal.docs.common.Path.API_SPECS_ACKNOWLEDGE_PRD_CHANGE;
+import static com.docsportal.docs.common.Path.API_SPECS_ACKNOWLEDGE_SIBLING_CHANGE;
 import static com.docsportal.docs.common.Path.API_SPECS_APPROVE;
 import static com.docsportal.docs.common.Path.API_SPECS_APPROVE_IMPLEMENTATION;
+import static com.docsportal.docs.common.Path.API_SPECS_COMMENTS;
 import static com.docsportal.docs.common.Path.API_SPECS_EXPORT_OPENSPEC;
 import static com.docsportal.docs.common.Path.API_SPECS_ID;
 import static com.docsportal.docs.common.Path.API_SPECS_NEW_VERSION;
 import static com.docsportal.docs.common.Path.API_SPECS_PAGE;
 import static com.docsportal.docs.common.Path.API_SPECS_PR_LINKS;
+import static com.docsportal.docs.common.Path.API_SPECS_REOPEN;
 import static com.docsportal.docs.common.Path.API_SPECS_REQUEST_CHANGES;
 import static com.docsportal.docs.common.Path.API_SPECS_REQUEST_IMPL_CHANGES;
 import static com.docsportal.docs.common.Path.API_SPECS_START_IMPLEMENTATION;
@@ -175,6 +178,15 @@ public class SpecController {
         return ok(specService.requestChanges(actor, specId, commentOf(request)));
     }
 
+    @PostMapping(API_SPECS_COMMENTS)
+    public ResponseEntity<RestResponse<SpecDetailResponse>> comment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("specId") String specId,
+            @RequestBody(required = false) SpecCommentRequest request) {
+        SpecActor actor = authenticate(authorization);
+        return ok(specService.comment(actor, specId, commentOf(request)));
+    }
+
     @PostMapping(API_SPECS_START_IMPLEMENTATION)
     public ResponseEntity<RestResponse<SpecDetailResponse>> startImplementation(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -244,6 +256,24 @@ public class SpecController {
             @RequestBody(required = false) SpecCommentRequest request) {
         SpecActor actor = authenticate(authorization);
         return ok(specService.acknowledgePrdChange(actor, specId, commentOf(request)));
+    }
+
+    @PostMapping(API_SPECS_REOPEN)
+    public ResponseEntity<RestResponse<SpecDetailResponse>> reopen(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("specId") String specId,
+            @RequestBody(required = false) SpecCommentRequest request) {
+        SpecActor actor = authenticate(authorization);
+        return ok(specService.reopen(actor, specId, commentOf(request)));
+    }
+
+    @PostMapping(API_SPECS_ACKNOWLEDGE_SIBLING_CHANGE)
+    public ResponseEntity<RestResponse<SpecDetailResponse>> acknowledgeSiblingChange(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("specId") String specId,
+            @RequestBody(required = false) SpecCommentRequest request) {
+        SpecActor actor = authenticate(authorization);
+        return ok(specService.acknowledgeSiblingChange(actor, specId, commentOf(request)));
     }
 
     @PutMapping(API_SPECS_TECH_AREAS)

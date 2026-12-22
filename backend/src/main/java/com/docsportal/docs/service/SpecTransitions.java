@@ -23,6 +23,14 @@ public final class SpecTransitions {
     public static final Set<SpecStatus> PRD_APPROVED_STATES =
         EnumSet.of(SpecStatus.PRD_APPROVED, SpecStatus.SPEC_APPROVED, SpecStatus.IMPLEMENTED);
 
+    /** 코멘트를 남길 수 있는 PRD 상태들. SUPERSEDED 는 닫힌 이력이라 뺀다. */
+    static final List<SpecStatus> PRD_COMMENTABLE_STATES =
+        List.of(SpecStatus.DRAFT, SpecStatus.PRD_APPROVED, SpecStatus.SPEC_APPROVED, SpecStatus.IMPLEMENTED);
+
+    /** 스펙 논의에 참여하는 역할. 코멘트는 상태를 바꾸지 않으므로 조회 전용 USER 만 뺀다. */
+    private static final List<String> PARTICIPANTS =
+        List.of(Roles.PLANNER, Roles.BACKEND, Roles.FRONTEND, Roles.DATA, Roles.REVIEWER);
+
     /** 기술문서가 검토 승인을 지난 상태들. 새 PRD 버전 뒤에는 PRD_APPROVED 아래에서도 이 상태들이 공존한다. */
     static final Set<SpecStatus> APPROVED_OR_LATER =
         EnumSet.of(SpecStatus.APPROVED, SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW, SpecStatus.IMPLEMENTED);
@@ -30,6 +38,9 @@ public final class SpecTransitions {
     /** 구현 단계. 새 PRD 버전이 승인돼도 상태를 바꾸지 않고 "PRD 변경" 표시만 받는다. */
     static final Set<SpecStatus> IMPLEMENTATION_STATES =
         EnumSet.of(SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW, SpecStatus.IMPLEMENTED);
+
+    /** 구현 중 다시 열 수 있는 상태. 구현 완료(IMPLEMENTED)는 끝난 문서라 뺀다. */
+    static final List<SpecStatus> REOPENABLE_STATES = List.of(SpecStatus.IN_IMPLEMENTATION, SpecStatus.IMPL_IN_REVIEW);
 
     /** 기술문서가 가질 수 있는 모든 상태. 새 PRD 버전 승인(PRD_REVISED)은 이 모든 상태에 행이 있다. */
     static final List<SpecStatus> TECH_STATES = List.of(SpecStatus.DRAFT, SpecStatus.IN_REVIEW, SpecStatus.CHANGES_REQUESTED,
@@ -114,6 +125,7 @@ public final class SpecTransitions {
             row(SpecKind.PRD, SpecStatus.SPEC_APPROVED, SpecAction.AGGREGATE,     List.of(Roles.SYSTEM),  SpecStatus.IMPLEMENTED,
                 Guard.ALL_AREAS_IMPLEMENTED)),
         PRD_APPROVED_STATES.stream().flatMap(SpecTransitions::versionRows),
+        PRD_COMMENTABLE_STATES.stream().flatMap(SpecTransitions::prdCommentRows),
         Arrays.stream(TechArea.values()).flatMap(SpecTransitions::techRows)
     ).flatMap(rows -> rows).toList();
 
@@ -121,6 +133,10 @@ public final class SpecTransitions {
         return Stream.of(
             row(SpecKind.PRD, approved, SpecAction.NEW_VERSION, List.of(Roles.PLANNER), approved),
             row(SpecKind.PRD, approved, SpecAction.SUPERSEDE,   List.of(Roles.SYSTEM),  SpecStatus.SUPERSEDED));
+    }
+
+    private static Stream<Transition> prdCommentRows(SpecStatus status) {
+        return Stream.of(row(SpecKind.PRD, status, SpecAction.COMMENT, PARTICIPANTS, status));
     }
 
     private static Stream<Transition> techRows(TechArea area) {
@@ -147,9 +163,19 @@ public final class SpecTransitions {
         // 새 PRD 버전 승인은 구현 전 승인만 무효로 돌리고, 나머지는 상태를 두고 "PRD 변경" 표시만 남긴다
         Stream<Transition> prdRevised = TECH_STATES.stream().map(from -> row(kind, from, SpecAction.PRD_REVISED,
             List.of(Roles.SYSTEM), from == SpecStatus.APPROVED ? SpecStatus.IN_REVIEW : from));
+        Stream<Transition> comments = TECH_STATES.stream().map(from -> row(kind, from, SpecAction.COMMENT, PARTICIPANTS, from));
         Stream<Transition> acknowledge = IMPLEMENTATION_STATES.stream().map(from -> row(kind, from,
             SpecAction.ACKNOWLEDGE_PRD_CHANGE, areaRole, from));
-        return Stream.of(rows, prdRevised, acknowledge).flatMap(r -> r);
+        // 구현 중 설계가 틀렸다고 드러나면 DRAFT 로 되돌려 기존 검토 흐름을 다시 탄다. 해당 영역 역할과 REVIEWER 가 두 상태 모두에서 할 수 있다
+        Stream<Transition> reopen = REOPENABLE_STATES.stream().map(from -> row(kind, from, SpecAction.REOPEN,
+            List.of(area.role(), Roles.REVIEWER), SpecStatus.DRAFT));
+        // 다시 열린 문서가 재승인되면 같은 PRD 의 승인 이후 형제 문서에 표시를 남기고, 담당자가 확인하면 지운다
+        Stream<Transition> siblingRevised = APPROVED_OR_LATER.stream().map(from -> row(kind, from,
+            SpecAction.SIBLING_REVISED, List.of(Roles.SYSTEM), from));
+        Stream<Transition> acknowledgeSibling = TECH_STATES.stream().map(from -> row(kind, from,
+            SpecAction.ACKNOWLEDGE_SIBLING_CHANGE, areaRole, from));
+        return Stream.of(rows, prdRevised, comments, acknowledge, reopen, siblingRevised, acknowledgeSibling)
+            .flatMap(r -> r);
     }
 
     private static Transition row(SpecKind kind, SpecStatus from, SpecAction action, List<String> roles, SpecStatus to,

@@ -49,6 +49,7 @@
 
     <template v-if="spec">
       <h3>이력</h3>
+      <SpecCommentBox :spec="spec" @updated="(data) => (spec = data)" />
       <el-timeline data-test="events">
         <el-timeline-item v-for="(ev, i) in spec.events" :key="i" :timestamp="formatTime(ev.at)" placement="top">
           <strong>{{ actionLabel(ev.action) }}</strong>
@@ -66,6 +67,7 @@
 
 <script setup>
 import { actionLabel, canPlan, specApiMethods, statusLabel } from '@/api/specs'
+import SpecCommentBox from '@/components/SpecCommentBox.vue'
 import SpecToolbar from '@/components/SpecToolbar.vue'
 import TechDocsPanel from '@/components/TechDocsPanel.vue'
 import { formatTime } from '@/utils/format'

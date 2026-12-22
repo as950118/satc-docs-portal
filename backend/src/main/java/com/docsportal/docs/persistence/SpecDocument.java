@@ -24,7 +24,7 @@ import jakarta.persistence.UniqueConstraint;
  * 상태 변경은 항상 SpecService 가 전이 표를 통과시킨 뒤에만 호출한다.
  * prdId 는 기술문서에만, techAreas 는 PRD 에만, prLinks 는 구현 단계 기술문서에만 값이 있다.
  * PRD 는 버전마다 행이 따로 있고 supersedesId 로 직전 버전을 가리킨다. revision 과 supersedesId 는 PRD 에만,
- * prdRevision 은 기술문서에만 값이 있다.
+ * prdRevision, reopened, siblingChangedAreas 는 기술문서에만 값이 있다.
  */
 @Entity
 @Table(name = "spec_document", indexes = @Index(name = "idx_spec_document_prd_id", columnList = "prd_id"),
@@ -67,6 +67,15 @@ public class SpecDocument extends BaseEntity {
     // 이 기술문서를 마지막으로 승인하거나 영향 확인한 PRD revision. 부모보다 작으면 "PRD 변경" 표시다
     @Column(name = "prd_revision")
     private Integer prdRevision;
+
+    // 구현 중 다시 열려 아직 재승인되지 않은 기술문서. 재승인 때 형제 문서에 표시를 남기는 근거이고, 그 승인 뒤에 지운다
+    @Column(name = "reopened")
+    private Boolean reopened = Boolean.FALSE;
+
+    // 이 기술문서가 승인된 뒤에 다시 열렸다 재승인된 다른 영역들. 담당자가 확인하면 비운다
+    @Convert(converter = TechAreasConverter.class)
+    @Column(name = "sibling_changed_areas")
+    private Set<TechArea> siblingChangedAreas = EnumSet.noneOf(TechArea.class);
 
     // 문서가 소유한 컬렉션이라 링크를 더하면 문서 version 이 오른다. 오래된 문서 상태로 링크를 붙이는 동시 요청이 그래서 409 가 된다
     @ElementCollection
@@ -173,6 +182,37 @@ public class SpecDocument extends BaseEntity {
         if (prdId != null) {
             prdRevision = prd.getRevision();
         }
+    }
+
+    public boolean isReopened() {
+        // 컬럼이 생기기 전 행은 null 로 읽힌다
+        return Boolean.TRUE.equals(reopened);
+    }
+
+    public void markReopened() {
+        reopened = Boolean.TRUE;
+    }
+
+    public void clearReopened() {
+        reopened = Boolean.FALSE;
+    }
+
+    public Set<TechArea> getSiblingChangedAreas() {
+        Set<TechArea> copy = EnumSet.noneOf(TechArea.class);
+        if (siblingChangedAreas != null) {
+            copy.addAll(siblingChangedAreas);
+        }
+        return copy;
+    }
+
+    public void flagSiblingChange(TechArea area) {
+        Set<TechArea> areas = getSiblingChangedAreas();
+        areas.add(area);
+        siblingChangedAreas = areas;
+    }
+
+    public void clearSiblingChanges() {
+        siblingChangedAreas = EnumSet.noneOf(TechArea.class);
     }
 
     public void moveUnder(SpecDocument prd) {

@@ -74,6 +74,7 @@ export const specApiMethods = {
   approve: (id, comment) => call(specApi.post(`/${id}/approve`, comment ? { comment } : {})),
   submit: (id) => call(specApi.post(`/${id}/submit`, {})),
   requestChanges: (id, comment) => call(specApi.post(`/${id}/request-changes`, { comment })),
+  comment: (id, comment) => call(specApi.post(`/${id}/comments`, { comment })),
   setTechAreas: (prdId, areas) => call(specApi.put(`/${prdId}/tech-areas`, { areas })),
   createTechDoc: (prdId, area, title, body) => call(specApi.post(`/${prdId}/tech-docs`, { area, title, body })),
   listTechDocs: (prdId) => call(specApi.get(`/${prdId}/tech-docs`)),
@@ -88,6 +89,9 @@ export const specApiMethods = {
   newVersion: (prdId) => call(specApi.post(`/${prdId}/new-version`, {})),
   acknowledgePrdChange: (id, comment) =>
     call(specApi.post(`/${id}/acknowledge-prd-change`, comment ? { comment } : {})),
+  reopen: (id, comment) => call(specApi.post(`/${id}/reopen`, { comment })),
+  acknowledgeSiblingChange: (id, comment) =>
+    call(specApi.post(`/${id}/acknowledge-sibling-change`, comment ? { comment } : {})),
 }
 
 export const SPEC_STATUS = {
@@ -121,6 +125,10 @@ export const ACTION_LABEL = {
   SUPERSEDE: '새 버전으로 대체',
   PRD_REVISED: 'PRD 새 버전 반영',
   ACKNOWLEDGE_PRD_CHANGE: 'PRD 변경 영향 확인',
+  COMMENT: '코멘트',
+  REOPEN: '기술문서 다시 열기',
+  SIBLING_REVISED: '다른 영역 문서 재승인',
+  ACKNOWLEDGE_SIBLING_CHANGE: '다른 영역 변경 확인',
 }
 
 export const actionLabel = (action) => ACTION_LABEL[action] || action
@@ -153,12 +161,24 @@ export const prdChangedLabel = (spec) => {
   return IMPLEMENTATION_STATUSES.includes(spec.status) ? 'PRD 변경 확인 필요' : 'PRD 변경'
 }
 
+// 다시 열렸다 재승인된 다른 영역이 있으면 영역 이름을 붙여 알린다.
+export const siblingAreaNames = (spec) =>
+  (spec?.siblingChangedAreas || []).map((a) => AREA_META[a]?.label || a).join(', ')
+
+export const siblingChangedLabel = (spec) => {
+  if (!spec.siblingChanged) return null
+  return `다른 영역 변경 (${siblingAreaNames(spec)})`
+}
+
 export const canPlan = () => authUtils.hasRole('PLANNER')
 
 export const canReview = (kind) => {
   const role = SPEC_KIND[kind]?.role
   return !!role && authUtils.hasRole(role)
 }
+
+// 코멘트는 상태를 바꾸지 않으므로 스펙 워크플로우 역할이면 누구나 남길 수 있다(조회 전용 USER 제외).
+export const canComment = () => ['PLANNER', 'BACKEND', 'FRONTEND', 'DATA', 'REVIEWER'].some((r) => authUtils.hasRole(r))
 
 // 작성과 제출은 PLANNER 또는 영역 역할, 검토(승인/변경 요청)는 영역 역할만 가능하다.
 export const canAuthorTech = (kind) => canPlan() || canReview(kind)
@@ -168,3 +188,6 @@ export const canReviewImplementation = () => authUtils.hasRole('REVIEWER')
 
 // 구현 시작, PR 연결과 해제, 구현 검토 요청은 해당 영역 역할만 가능하다.
 export const canImplement = (kind) => canReview(kind)
+
+// 구현 중인 기술문서는 해당 영역 역할이나 REVIEWER 가 설계가 틀렸다고 판단하면 DRAFT 로 다시 열 수 있다.
+export const canReopen = (kind) => canImplement(kind) || canReviewImplementation()

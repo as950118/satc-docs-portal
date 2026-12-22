@@ -28,6 +28,7 @@
           </el-tag>
           <el-tag v-else type="info" class="status">미작성</el-tag>
           <el-tag v-if="docs?.[a.area]?.prdChanged" type="danger" class="status" :data-test="`prd-changed-${a.area}`">PRD 변경</el-tag>
+          <el-tag v-if="docs?.[a.area]?.siblingChanged" type="warning" class="status" :data-test="`sibling-changed-${a.area}`">{{ siblingChangedLabel(docs[a.area]) }}</el-tag>
         </template>
         <router-link v-if="docs?.[a.area]" :to="`/tech-docs/${docs[a.area].id}`">{{ docs[a.area].title }}</router-link>
         <el-button v-else-if="docs && canAuthorTech(a.kind) && spec.status === 'PRD_APPROVED'" size="small" type="primary"
@@ -39,7 +40,7 @@
 </template>
 
 <script setup>
-import { SPEC_STATUS, TECH_AREAS, canAuthorTech, canPlan, specApiMethods, statusClass } from '@/api/specs'
+import { SPEC_STATUS, TECH_AREAS, canAuthorTech, canPlan, siblingChangedLabel, specApiMethods, statusClass } from '@/api/specs'
 import { ElMessage } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 
